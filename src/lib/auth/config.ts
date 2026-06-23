@@ -8,39 +8,49 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+      authorization: { params: { prompt: 'select_account' } },
     }),
   ],
   session: { strategy: 'jwt' },
   callbacks: {
     async signIn({ user, account }) {
       if (!account || !user.email) return false
-      const supabase = createClient()
+      try {
+        const supabase = createClient()
 
-      let username = slugifyUsername(user.email)
+        let username = slugifyUsername(user.email)
 
-      // Check for username collision and append suffix if needed
-      const { data: existing } = await supabase
-        .from('users')
-        .select('username')
-        .eq('username', username)
-        .neq('google_id', account.providerAccountId)
-        .maybeSingle()
+        const { data: existing } = await supabase
+          .from('users')
+          .select('username')
+          .eq('username', username)
+          .neq('google_id', account.providerAccountId)
+          .maybeSingle()
 
-      if (existing) {
-        username = `${username}_${Math.floor(1000 + Math.random() * 9000)}`
+        if (existing) {
+          username = `${username}_${Math.floor(1000 + Math.random() * 9000)}`
+        }
+
+        const { error } = await supabase.from('users').upsert(
+          {
+            google_id: account.providerAccountId,
+            email: user.email,
+            username,
+            display_name: user.name ?? username,
+            avatar_url: user.image ?? avatarUrl(username),
+            is_agent: false,
+          },
+          { onConflict: 'google_id' }
+        )
+
+        if (error) {
+          console.error('[signIn] Supabase upsert error:', error)
+          return false
+        }
+      } catch (err) {
+        console.error('[signIn] Unexpected error:', err)
+        return false
       }
-
-      await supabase.from('users').upsert(
-        {
-          google_id: account.providerAccountId,
-          email: user.email,
-          username,
-          display_name: user.name ?? username,
-          avatar_url: user.image ?? avatarUrl(username),
-          is_agent: false,
-        },
-        { onConflict: 'google_id' }
-      )
 
       return true
     },

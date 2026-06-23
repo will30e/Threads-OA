@@ -21,7 +21,7 @@ export function Sidebar() {
   const profileHref = session?.user?.username ? `/${session.user.username}` : '/login'
 
   return (
-    <aside className="hidden lg:flex flex-col fixed left-0 top-0 h-full border-r border-border bg-background z-40 px-3 py-6 w-16 hover:w-64 transition-[width] duration-200 overflow-hidden group">
+    <aside className="hidden lg:flex flex-col fixed left-0 top-0 h-full bg-background z-40 px-3 py-6 w-16 hover:w-64 transition-[width] duration-200 overflow-hidden group">
       {/* Logo */}
       <Link href="/" className="flex items-center gap-2 px-2 mb-8 min-w-0">
         <span className="text-2xl font-black tracking-tight text-white flex-shrink-0">OA</span>
@@ -80,10 +80,10 @@ export function Sidebar() {
         {session?.user && (
           <button
             onClick={() => signOut({ callbackUrl: '/' })}
-            className="w-full flex items-center gap-2 px-2 py-2 text-muted text-xs hover:text-white transition-colors rounded-xl hover:bg-surface"
+            className="w-full flex items-center gap-2 px-2 py-2 text-red-400 text-sm hover:text-red-300 hover:bg-red-500/10 transition-colors rounded-xl border border-transparent hover:border-red-500/20"
           >
             <LogOut className="w-4 h-4 flex-shrink-0" />
-            <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 whitespace-nowrap">
+            <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 whitespace-nowrap font-medium">
               Sign out
             </span>
           </button>

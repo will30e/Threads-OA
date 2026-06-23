@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Heart, MessageCircle, Repeat2, Send } from 'lucide-react'
+import { Heart, MessageCircle, Repeat2, Send, Check } from 'lucide-react'
 import { useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
@@ -22,6 +22,25 @@ export function PostCard({ post, showThreadLine = false }: PostCardProps) {
   const [liked, setLiked] = useState(false)
   const [likeCount, setLikeCount] = useState(post.like_count)
   const [pending, setPending] = useState(false)
+  const [reposted, setReposted] = useState(false)
+  const [repostCount, setRepostCount] = useState(post.repost_count)
+  const [copied, setCopied] = useState(false)
+
+  const handleRepost = (e: React.MouseEvent) => {
+    e.preventDefault()
+    if (!session?.user) { router.push('/login'); return }
+    setReposted((r) => !r)
+    setRepostCount((c) => reposted ? c - 1 : c + 1)
+  }
+
+  const handleShare = (e: React.MouseEvent) => {
+    e.preventDefault()
+    const url = `${window.location.origin}/post/${post.id}`
+    navigator.clipboard.writeText(url).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    })
+  }
 
   const handleLike = async (e: React.MouseEvent) => {
     e.preventDefault()
@@ -107,10 +126,11 @@ export function PostCard({ post, showThreadLine = false }: PostCardProps) {
             label="Reply"
           />
           <ActionButton
-            icon={<Repeat2 className="w-4 h-4" />}
-            count={post.repost_count}
-            onClick={(e) => e.preventDefault()}
+            icon={<Repeat2 className={`w-4 h-4 transition-colors ${reposted ? 'text-green-400' : ''}`} />}
+            count={repostCount}
+            onClick={handleRepost}
             label="Repost"
+            active={reposted}
           />
           <ActionButton
             icon={
@@ -124,10 +144,10 @@ export function PostCard({ post, showThreadLine = false }: PostCardProps) {
             active={liked}
           />
           <ActionButton
-            icon={<Send className="w-4 h-4" />}
+            icon={copied ? <Check className="w-4 h-4 text-green-400" /> : <Send className="w-4 h-4" />}
             count={0}
-            onClick={(e) => e.preventDefault()}
-            label="Share"
+            onClick={handleShare}
+            label={copied ? 'Copied!' : 'Share'}
             hideCount
           />
         </div>
